@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WILDERNESS: THE LAST SURVIVOR — Online Three.js Edition</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene-container"></div>
+  <div id="damage-vignette"></div>
+  <div id="rain-overlay"></div>
+  <div id="crosshair"></div>
+
+  <!-- MAIN MENU -->
+  <div id="main-menu" class="screen active">
+    <div class="menu-backdrop"></div>
+    <div class="menu-panel">
+      <div class="brand-tag">THREE.JS PBR EDITION // GLTF READY</div>
+      <h1 class="game-logo">WILDERNESS</h1>
+      <h2 class="game-subtitle">THE LAST SURVIVOR</h2>
+      <div class="menu-buttons">
+        <button id="btn-new-game" class="btn btn-primary">New Game</button>
+        <button id="btn-continue" class="btn" disabled>Continue</button>
+        <button id="btn-settings" class="btn">Settings</button>
+        <button id="btn-credits" class="btn">Credits</button>
+        <button id="btn-exit" class="btn btn-muted">Exit</button>
+      </div>
+      <p class="menu-hint">Three.js WebGL PBR • Real Shadows • Optional assets/character.glb</p>
+    </div>
+  </div>
+
+  <!-- CREDITS MODAL -->
+  <div id="credits-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>CREDITS</h3>
+      <p><strong>WILDERNESS: THE LAST SURVIVOR (Online Three.js Edition)</strong></p>
+      <p>Ditenagai oleh Three.js PBR Renderer, Shadow Mapping dinamis, GLTFLoader untuk karakter gaya GTA & aset 3D eksternal, serta Web Audio API.</p>
+      <button id="btn-close-credits" class="btn btn-primary">Tutup</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>SETTINGS</h3>
+      <div class="setting-row">
+        <label for="opt-preset">Graphics Preset</label>
+        <select id="opt-preset">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label for="opt-distance">Render Distance: <span id="val-distance">110</span>m</label>
+        <input id="opt-distance" type="range" min="50" max="160" step="10" value="110" />
+      </div>
+      <div class="setting-row">
+        <label for="opt-shadow">Shadow Quality</label>
+        <select id="opt-shadow">
+          <option value="0">Off</option>
+          <option value="1" selected>Standard</option>
+          <option value="2">Soft High</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label for="opt-particles">Particle Quality</label>
+        <select id="opt-particles">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label for="opt-res">Resolution Scale: <span id="val-res">100</span>%</label>
+        <input id="opt-res" type="range" min="50" max="100" step="10" value="100" />
+      </div>
+      <div class="setting-row">
+        <label for="opt-sens">Mouse Sensitivity: <span id="val-sens">1.0</span></label>
+        <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+      </div>
+      <div class="setting-row">
+        <label for="opt-vol">Master Volume: <span id="val-vol">60</span>%</label>
+        <input id="opt-vol" type="range" min="0" max="100" step="5" value="60" />
+      </div>
+      <div class="modal-actions">
+        <button id="btn-save-settings" class="btn btn-primary">Simpan</button>
+        <button id="btn-close-settings" class="btn">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-panel hud-top-left">
+      <div class="hud-row">
+        <span id="hud-day">DAY 1</span>
+        <span id="hud-time">08:00</span>
+      </div>
+      <div class="hud-row small">
+        <span id="hud-weather">SUNNY</span>
+        <span id="hud-biome">FOREST</span>
+      </div>
+      <div class="hud-row small muted">
+        <span id="hud-fps">FPS: 60</span>
+        <span id="hud-coords">0, 0</span>
+      </div>
+    </div>
+
+    <div class="hud-panel hud-top-right">
+      <div class="panel-title">OBJECTIVES</div>
+      <div id="quest-list"></div>
+    </div>
+
+    <div id="interact-prompt" class="hidden">Tekan <span>E</span> untuk mengambil</div>
+
+    <div id="build-banner" class="hidden">
+      <strong id="build-selected-name">Wooden Foundation</strong>
+      <span>[1-5] Pilih • [R] Putar • [LMB] Bangun • [ESC/B] Keluar</span>
+    </div>
+
+    <div class="hud-panel hud-bottom-left">
+      <div class="stat-bar">
+        <span class="stat-label">HP</span>
+        <div class="bar-track"><div id="bar-hp" class="bar-fill hp"></div></div>
+        <span id="val-hp" class="stat-val">100</span>
+      </div>
+      <div class="stat-bar">
+        <span class="stat-label">HGR</span>
+        <div class="bar-track"><div id="bar-hunger" class="bar-fill hunger"></div></div>
+        <span id="val-hunger" class="stat-val">100</span>
+      </div>
+      <div class="stat-bar">
+        <span class="stat-label">THR</span>
+        <div class="bar-track"><div id="bar-thirst" class="bar-fill thirst"></div></div>
+        <span id="val-thirst" class="stat-val">100</span>
+      </div>
+      <div class="stat-bar">
+        <span class="stat-label">STM</span>
+        <div class="bar-track"><div id="bar-stamina" class="bar-fill stamina"></div></div>
+        <span id="val-stamina" class="stat-val">100</span>
+      </div>
+      <div class="temp-row">
+        <span>TEMP</span>
+        <span id="hud-temp">36.6°C</span>
+        <span id="hud-status" class="status-tag">NORMAL</span>
+      </div>
+    </div>
+
+    <div class="hud-quickbar" id="quickbar"></div>
+
+    <div class="hud-panel hud-bottom-right small muted">
+      <div>[I/TAB] Inventory</div>
+      <div>[C] Crafting</div>
+      <div>[B] Build Mode</div>
+      <div>[ESC] Pause</div>
+    </div>
+
+    <div id="toast-container"></div>
+  </div>
+
+  <!-- INVENTORY -->
+  <div id="inventory-modal" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h3>INVENTORY & SURVIVAL GEAR</h3>
+        <button id="btn-close-inv" class="btn btn-small">ESC</button>
+      </div>
+      <div class="inv-layout">
+        <div>
+          <div class="section-label">TAS (<span id="inv-count">0</span>/20)</div>
+          <div id="inv-grid" class="inv-grid"></div>
+        </div>
+        <div class="inv-detail">
+          <div id="inv-detail-name" class="detail-title">Pilih Item</div>
+          <div id="inv-detail-cat" class="detail-cat">-</div>
+          <p id="inv-detail-desc" class="detail-desc">Klik item pada grid untuk melihat detail, menggunakan, atau membuangnya.</p>
+          <div id="inv-detail-qty" class="muted small"></div>
+          <div class="detail-actions">
+            <button id="btn-use-item" class="btn btn-primary" disabled>Gunakan / Equip</button>
+            <button id="btn-drop-item" class="btn btn-danger" disabled>Buang 1</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRAFTING -->
+  <div id="crafting-modal" class="modal hidden">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <h3>CRAFTING BENCH</h3>
+        <button id="btn-close-craft" class="btn btn-small">ESC</button>
+      </div>
+      <div id="craft-list" class="craft-list"></div>
+      <div id="craft-progress-wrap" class="hidden">
+        <div class="small">Membuat: <span id="craft-progress-name">-</span></div>
+        <div class="bar-track"><div id="craft-progress-bar" class="bar-fill stamina"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE -->
+  <div id="pause-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>PAUSED</h3>
+      <div class="menu-buttons">
+        <button id="btn-resume" class="btn btn-primary">Resume</button>
+        <button id="btn-save-game" class="btn">Save Game</button>
+        <button id="btn-load-game" class="btn">Load Game</button>
+        <button id="btn-pause-settings" class="btn">Settings</button>
+        <button id="btn-main-menu" class="btn btn-muted">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="gameover-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3 class="danger-text">YOU PERISHED</h3>
+      <div class="summary-stats">
+        <div><span>Hari Bertahan</span><strong id="go-days">1</strong></div>
+        <div><span>Durasi Hidup</span><strong id="go-time">00:00</strong></div>
+        <div><span>Skor Akhir</span><strong id="go-score">0</strong></div>
+      </div>
+      <div class="menu-buttons">
+        <button id="btn-restart" class="btn btn-primary">Restart</button>
+        <button id="btn-go-menu" class="btn">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY -->
+  <div id="victory-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3 class="accent-text">SHELTER ESTABLISHED</h3>
+      <p>Seluruh objektif bertahan hidup awal telah selesai. Pulau ini tetap berbahaya—kamu bisa melanjutkan eksplorasi tanpa batas.</p>
+      <div class="menu-buttons">
+        <button id="btn-continue-explore" class="btn btn-primary">Lanjutkan Eksplorasi</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
